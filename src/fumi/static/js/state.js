@@ -5,6 +5,7 @@ export const S = {
   session: null,
   openError: null,
   opening: false,
+  picking: false, // the Mac file window is open
   ws: null,
   opId: null,
   tab: "body",

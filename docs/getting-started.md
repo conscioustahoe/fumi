@@ -14,7 +14,7 @@ uv tool install git+https://github.com/conscioustahoe/fumi
 fumi path/to/openapi.json
 ```
 
-Or run `fumi` and pick a file in the browser. Fumi always uses port 3737.
+Or run `fumi` and click **open** to choose the file in the Mac file window. You can also paste its path. Fumi always uses port 3737.
 
 ## No OpenAPI file yet
 
@@ -39,8 +39,5 @@ Open **environment** at the bottom.
 git clone https://github.com/conscioustahoe/fumi && cd fumi
 uv sync
 uv run pytest
-uv run python examples/make_sample.py ~/fumi-sample
-uv run fumi ~/fumi-sample/openapi.json
+uv run fumi path/to/openapi.json
 ```
-
-The sample is a small API with a few branches to try things on.

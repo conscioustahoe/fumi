@@ -11,7 +11,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from fumi import auth, envs, security, sender, spec, store
+from fumi import auth, envs, picker, security, sender, spec, store
 from fumi.events import Broadcaster
 from fumi.workspace import Workspace
 
@@ -118,6 +118,14 @@ def create_app(initial: Path | None = None) -> FastAPI:
         except spec.SpecError as e:
             raise HTTPException(400, str(e))
         return (await state.open(path)).snapshot()
+
+    @app.post("/api/pick", dependencies=api)
+    async def pick_spec():
+        try:
+            path = await picker.choose(picker.start_folder(store.recent()))
+        except picker.PickerError as e:
+            raise HTTPException(400, str(e))
+        return {"path": str(path) if path else None}
 
     @app.post("/api/close", dependencies=api)
     async def close_spec():

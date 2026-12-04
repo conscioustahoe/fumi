@@ -37,6 +37,20 @@ async function openSpec(path) {
   render();
 }
 
+// No path typed: ask the server to show the Mac file window, then open what was chosen.
+async function chooseSpec() {
+  S.picking = true; S.openError = null; render();
+  let path = null;
+  try {
+    path = (await api.pick()).path;
+  } catch (e) {
+    S.openError = e.message;
+  }
+  S.picking = false;
+  if (path) return openSpec(path);
+  render();
+}
+
 async function enter(ws) {
   S.ws = ws; S.view = "work"; S.opId = null; S.response = null; S.fresh = new Set();
   await branch.load(ws.branch);
@@ -173,7 +187,10 @@ document.addEventListener("click", (e) => {
 document.addEventListener("submit", (e) => {
   e.preventDefault();
   const f = e.target;
-  if (f.dataset.form === "open") return f.path.value.trim() && openSpec(f.path.value.trim());
+  if (f.dataset.form === "open") {
+    const path = f.path.value.trim();
+    return path ? openSpec(path) : chooseSpec();
+  }
   if (f.dataset.form === "env") return saveEnv(f);
   if (f.dataset.form === "new-env") return addEnv(f);
 });

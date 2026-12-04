@@ -37,7 +37,7 @@ uv tool install git+https://github.com/conscioustahoe/fumi
 fumi path/to/openapi.json
 ```
 
-Or run `fumi` and open the file from the browser. Fumi runs at http://127.0.0.1:3737.
+Or run `fumi` and click open to choose the file. Fumi runs at http://127.0.0.1:3737.
 
 ![Open a spec](docs/images/open.png)
 

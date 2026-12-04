@@ -26,6 +26,7 @@ export const api = {
   session: () => call("GET", "/api/session"),
   clearRecent: () => call("DELETE", "/api/recent"),
   open: (path) => call("POST", "/api/open", { path }),
+  pick: () => call("POST", "/api/pick", {}),
   close: () => call("POST", "/api/close", {}),
   reload: () => call("POST", "/api/reload", {}),
   setActiveEnv: (name) => call("PUT", "/api/env/active", { name }),

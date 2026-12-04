@@ -19,6 +19,7 @@ Python with FastAPI and uvicorn. It reads the spec and watches it and sends requ
 | `server.py` | HTTP routes. Validates input and hands off |
 | `security.py` | Loopback host and origin checks |
 | `spec.py` | Reads an OpenAPI file from disk and says why when it can't |
+| `picker.py` | Shows the Mac file window so the user can choose a spec. The browser's picker never gives its path |
 | `openapi.py` | Flattens a spec into the operations the UI lists and diffs two of them |
 | `workspace.py` | The open spec: reload and watch the file and git HEAD |
 | `gitinfo.py` | Read-only git queries |
