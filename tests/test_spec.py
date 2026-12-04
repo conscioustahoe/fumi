@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from fumi.spec import SpecError, read, resolve
+from fumi.spec import SpecError, parse, read
 
 
 def test_reads_openapi_3(tmp_path):
@@ -26,5 +26,8 @@ def test_explains_bad_files(tmp_path, text, message):
 def test_missing_file(tmp_path):
     with pytest.raises(SpecError, match="doesn't exist"):
         read(tmp_path / "gone.json")
-    with pytest.raises(SpecError, match="not a file"):
-        resolve(tmp_path)
+
+
+def test_parse_names_the_source():
+    with pytest.raises(SpecError, match="http://x/openapi.json is not valid JSON"):
+        parse(b"{", "http://x/openapi.json")

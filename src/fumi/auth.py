@@ -16,6 +16,12 @@ class Credentials:
     applied: dict | None  # what the response view says was sent. Never the values.
 
 
+def login_url(env: dict) -> str | None:
+    """Where to sign in again when a browser session has expired, if the environment says."""
+    path = (env.get("auth") or {}).get("login_path")
+    return env["base_url"] + path if path else None
+
+
 async def for_request(key: str, env: dict, url: str, headers: list[tuple[str, str]]) -> Credentials:
     """Headers to add. A header the user typed by hand always wins."""
     auth = env.get("auth") or {"type": "none"}

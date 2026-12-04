@@ -1,7 +1,7 @@
-"""Asking for a spec file with the Mac's own file window.
+"""Asking for a project folder with the Mac's own file window.
 
 The page can't do this itself: a browser file picker hands over the file's contents but never where it lives,
-and Fumi needs the path to watch the file and follow its git branch.
+and Fumi needs the path to read the project and follow its git branch.
 """
 
 import asyncio
@@ -14,7 +14,7 @@ CANCELLED = b"(-128)"  # what AppleScript says when the user clicks Cancel
 SCRIPT = [
     "on run argv",
     "activate",
-    'return POSIX path of (choose file with prompt "Open an OpenAPI file" of type {"public.json"} '
+    'return POSIX path of (choose folder with prompt "Open a project folder" '
     "default location (POSIX file (item 1 of argv) as alias))",
     "end run",
 ]
@@ -27,7 +27,7 @@ class PickerError(Exception):
 
 
 def start_folder(recent: list[dict]) -> Path:
-    """Where the window opens: the folder of the last spec opened, or home."""
+    """Where the window opens: next to the last project opened, or home."""
     for entry in recent:
         folder = Path(entry["path"]).parent
         if folder.is_dir():
@@ -36,9 +36,9 @@ def start_folder(recent: list[dict]) -> Path:
 
 
 async def choose(start: Path) -> Path | None:
-    """The file the user picked or None when they cancelled."""
+    """The folder the user picked or None when they cancelled."""
     if sys.platform != "darwin":
-        raise PickerError("The file window only works on a Mac for now. Paste the file's path instead.")
+        raise PickerError("The file window only works on a Mac for now. Paste the folder's path instead.")
     if _busy.locked():
         raise PickerError("A file window is already open. It may be behind your browser.")
     args = [a for line in SCRIPT for a in ("-e", line)]
@@ -52,4 +52,4 @@ async def choose(start: Path) -> Path | None:
         if CANCELLED in err:
             return None
         raise PickerError(f"Couldn't show the file window: {err.decode(errors='replace').strip()}")
-    return Path(out.decode().strip())
+    return Path(out.decode().strip().rstrip("/") or "/")

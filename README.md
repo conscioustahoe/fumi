@@ -1,6 +1,6 @@
 # Fumi
 
-Fumi is an API client that starts from your OpenAPI file. Open the file and every endpoint is there. Switch branches and Fumi switches with you.
+Fumi is an API client that starts from your OpenAPI file. Open your project and every endpoint is there. Switch branches and Fumi switches with you.
 
 ## Why
 
@@ -12,17 +12,18 @@ And it follows git. Switch to a branch and Fumi shows that branch's API right aw
 
 ## What you get
 
-- Every endpoint from your spec grouped the way the spec groups them
+- Every endpoint from your spec grouped the way the spec groups them. Big groups split by path so hundreds of routes stay easy to browse
+- The spec from a file in your repo or straight from the running service
 - Requests checked before they go out so a missing field never reaches your server
-- Local, dev and prod side by side
+- Variables. Capture a value from one response and use it as `{{name}}` in the next request
+- Flows. Chain requests into steps and run them in one go. They live in your repo so the team shares them
+- Local, dev and prod side by side, shared with the team. Keys stay on your Mac
 - Sign in with your own browser session or an API key
 - A confirm step before anything that changes data on prod
 - A broken spec never leaves you with a blank screen. You keep the last good one
 
 ## Coming next
 
-- Variables. Take a value from one response and use it in the next request
-- Saved requests and flows you can share with your team
 - History of everything you sent
 
 ## Install
@@ -34,12 +35,12 @@ uv tool install git+https://github.com/conscioustahoe/fumi
 ## Use
 
 ```bash
-fumi path/to/openapi.json
+fumi path/to/your/service
 ```
 
-Or run `fumi` and click open to choose the file. Fumi runs at http://127.0.0.1:3737.
+Or run `fumi` and click open to choose the folder. Fumi runs at http://127.0.0.1:3737.
 
-![Open a spec](docs/images/open.png)
+![Open a project](docs/images/open.png)
 
 ![Endpoints](docs/images/endpoints.png)
 

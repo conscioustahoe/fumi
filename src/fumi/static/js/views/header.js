@@ -1,15 +1,17 @@
-// The top bar and the banner that shows when the spec can't be read.
+// The top bar, and the banners that show when the spec or fumi/project.json can't be read.
 import { S, curEnv } from "../state.js";
 import { $, esc } from "../util.js";
+
+const specName = (w) => w.spec ? (w.spec.kind === "url" ? `${w.base_url}${w.spec.where}` : w.spec.where) : "the spec";
 
 export function renderHeader() {
   const w = S.ws;
   const where = w.git ? `${esc(w.name)}<span class="quiet">/</span>${esc(w.branch)}` : esc(w.name);
   const status = w.error ? '<span class="bad">spec failed</span>' : w.sha ? esc(w.sha) : "";
-  const read = w.loaded_at ? `${w.spec_rel} read at ${new Date(w.loaded_at * 1000).toLocaleTimeString()}` : "";
+  const read = w.loaded_at ? `${specName(w)} read at ${new Date(w.loaded_at * 1000).toLocaleTimeString()}` : "";
   $("#header").innerHTML = `
     <div class="logo">fumi</div>
-    <button class="crumb" data-act="close-spec" title="Open another spec">${where}</button>
+    <button class="crumb" data-act="close-project" title="Open another project">${where}</button>
     <span class="quiet mono" title="${esc(read)}">${status}</span>
     <button class="icon" data-act="reload" title="Read the spec again">↻</button>
     <div class="spacer"></div>
@@ -22,9 +24,12 @@ export function renderHeader() {
 
 export function renderBanner() {
   const w = S.ws;
-  if (!w.error) return ($("#banner").innerHTML = "");
+  const project = w.project_error ? `<details class="banner"><summary>Couldn't read fumi/project.json. Using what Fumi read before.
+    <button class="link" data-act="reload">retry</button></summary><pre>${esc(w.project_error)}</pre></details>` : "";
+  if (!w.error) return ($("#banner").innerHTML = project);
   const at = w.git ? ` on ${esc(w.branch)} @ ${esc(w.sha)}` : "";
   const good = w.good ? `Showing the last good copy${w.good.branch !== "-" ? ` from ${esc(w.good.branch)}` : ""}.` : "Nothing to show yet.";
-  $("#banner").innerHTML = `<details class="banner" ${w.good ? "" : "open"}><summary>Couldn't read ${esc(w.spec_rel)}${at}. ${good}
-    <button class="link" data-act="reload">retry</button></summary><pre>${esc(w.error)}</pre></details>`;
+  const fix = w.spec ? "" : ` <button class="link" data-act="drawer-open">say where it is</button>`;
+  $("#banner").innerHTML = project + `<details class="banner" ${w.good ? "" : "open"}><summary>Couldn't read ${esc(specName(w))}${at}. ${good}
+    <button class="link" data-act="reload">retry</button>${fix}</summary><pre>${esc(w.error)}</pre></details>`;
 }

@@ -1,6 +1,6 @@
-// UI state per git branch: the open endpoint, unsaved edits and the last response. Saved in ~/.fumi.
+// UI state per git branch: the open endpoint or flow, unsaved edits and the last response. Saved in ~/.fumi.
 import { api } from "./api.js";
-import { S, op, ops } from "./state.js";
+import { S, flow, op, ops } from "./state.js";
 
 const SAVE_DELAY_MS = 600;
 const MAX_RESPONSE_CHARS = 300_000;
@@ -8,7 +8,7 @@ let timer = null;
 
 function payload() {
   const resp = S.response && JSON.stringify(S.response).length < MAX_RESPONSE_CHARS ? S.response : null;
-  return { opId: S.opId, tab: S.tab, drafts: S.drafts, response: resp };
+  return { opId: S.opId, flowId: S.flowId, tab: S.tab, drafts: S.drafts, response: resp };
 }
 
 export function saveNow(branch = S.branchLoaded) {
@@ -29,6 +29,7 @@ export async function load(branch) {
   S.branchLoaded = branch;
   S.drafts = st.drafts || {};
   S.opId = st.opId && op(st.opId) ? st.opId : S.opId && op(S.opId) ? S.opId : ops()[0]?.id || null;
+  S.flowId = st.flowId && flow(st.flowId) ? st.flowId : null;
   S.tab = st.tab || S.tab;
   S.response = st.response && st.response.opId === S.opId ? st.response : null;
 }

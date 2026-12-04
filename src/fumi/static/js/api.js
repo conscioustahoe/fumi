@@ -25,10 +25,11 @@ const q = encodeURIComponent;
 export const api = {
   session: () => call("GET", "/api/session"),
   clearRecent: () => call("DELETE", "/api/recent"),
-  open: (path) => call("POST", "/api/open", { path }),
   pick: () => call("POST", "/api/pick", {}),
+  open: (path) => call("POST", "/api/open", { path }),
   close: () => call("POST", "/api/close", {}),
   reload: () => call("POST", "/api/reload", {}),
+  setSource: (kind, where) => call("PUT", "/api/spec-source", { kind, where }),
   setActiveEnv: (name) => call("PUT", "/api/env/active", { name }),
   putEnv: (name, env) => call("PUT", `/api/envs/${q(name)}`, env),
   deleteEnv: (name) => call("DELETE", `/api/envs/${q(name)}`),
@@ -36,6 +37,13 @@ export const api = {
   branchState: (branch) => call("GET", `/api/branch-state?branch=${q(branch)}`),
   saveBranchState: (branch, data) => call("PUT", `/api/branch-state?branch=${q(branch)}`, data),
   send: (req) => call("POST", "/api/send", req),
+  setCaptured: (name, value) => call("PUT", `/api/captured/${q(name)}`, { value }),
+  clearCaptured: () => call("DELETE", "/api/captured"),
+  forgetCaptured: (name) => call("DELETE", `/api/captured/${q(name)}`),
+  createFlow: (flow) => call("POST", "/api/flows", flow),
+  saveFlow: (id, flow) => call("PUT", `/api/flows/${q(id)}`, flow),
+  deleteFlow: (id) => call("DELETE", `/api/flows/${q(id)}`),
+  runFlow: (id, env, confirm) => call("POST", `/api/flows/${q(id)}/run`, { env, confirm }),
 };
 
 export function events(onEvent) {

@@ -48,7 +48,7 @@ async def test_other_failures_say_why(mac, tmp_path):
 
 async def test_mac_only(monkeypatch, tmp_path):
     monkeypatch.setattr(picker.sys, "platform", "linux")
-    with pytest.raises(picker.PickerError, match="Paste the file's path"):
+    with pytest.raises(picker.PickerError, match="Paste the folder's path"):
         await picker.choose(tmp_path)
 
 
@@ -78,9 +78,9 @@ def test_starts_in_the_last_specs_folder(tmp_path):
 
 def test_pick_route(client, monkeypatch):
     async def chosen(_start):
-        return picker.Path("/x/openapi.json")
+        return picker.Path("/x/svc")
     monkeypatch.setattr(picker, "choose", chosen)
-    assert client.post("/api/pick", headers=H).json() == {"path": "/x/openapi.json"}
+    assert client.post("/api/pick", headers=H).json() == {"path": "/x/svc"}
 
     async def cancelled(_start):
         return None

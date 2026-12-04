@@ -6,6 +6,8 @@ from http.cookies import SimpleCookie
 
 import httpx
 
+from fumi.outgoing import Outgoing
+
 MAX_BODY = 2 * 1024 * 1024
 TIMEOUT = 30
 
@@ -28,28 +30,30 @@ def _cookies(resp: httpx.Response) -> list[dict]:
     return out
 
 
-async def send(base_url: str, method: str, path: str, query: list, headers: list, body: str | None) -> dict:
-    url = base_url.rstrip("/") + "/" + path.lstrip("/")
-    hdrs = {k: v for k, v in headers if k}
+async def send(base_url: str, req: Outgoing, max_body: int = MAX_BODY) -> dict:
+    """The response as the page shows it, or {"error": why} when there was no response."""
+    url = base_url.rstrip("/") + "/" + req.path.lstrip("/")
+    hdrs = {k: v for k, v in req.headers if k}
     content = None
-    if body is not None and body.strip() and method not in ("GET", "HEAD"):
-        content = body.encode()
+    if req.body is not None and req.body.strip() and req.method not in ("GET", "HEAD"):
+        content = req.body.encode()
         if not any(k.lower() == "content-type" for k in hdrs):
             hdrs["Content-Type"] = "application/json"
     started = time.perf_counter()
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
-            resp = await client.request(method, url, params=[(k, v) for k, v in query if k], headers=hdrs, content=content)
+            resp = await client.request(req.method, url, params=[(k, v) for k, v in req.query if k],
+                                        headers=hdrs, content=content)
             raw = await resp.aread()
     except httpx.ConnectError:
-        return {"error": f"Can't reach {base_url}. Is the service running?"}
+        return {"error": f"Can't reach {base_url}. Is the service running?", "unreachable": True}
     except httpx.TimeoutException:
         return {"error": f"No response from {url} after {TIMEOUT}s"}
     except httpx.HTTPError as e:
         return {"error": f"{type(e).__name__}: {e}"}
     ms = round((time.perf_counter() - started) * 1000)
 
-    text = raw[:MAX_BODY].decode(errors="replace")
+    text = raw[:max_body].decode(errors="replace")
     parsed = None
     if "json" in resp.headers.get("content-type", ""):
         try:
@@ -61,7 +65,7 @@ async def send(base_url: str, method: str, path: str, query: list, headers: list
         "reason": resp.reason_phrase,
         "ms": ms,
         "size": len(raw),
-        "truncated": len(raw) > MAX_BODY,
+        "truncated": len(raw) > max_body,
         "url": str(resp.request.url),
         "headers": [[k, v] for k, v in resp.headers.multi_items()],
         "cookies": _cookies(resp),

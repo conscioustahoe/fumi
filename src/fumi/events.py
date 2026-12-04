@@ -20,11 +20,13 @@ class Broadcaster:
         for q in list(self._queues):
             q.put_nowait(None)
 
-    async def stream(self, disconnected: Callable[[], Awaitable[bool]]) -> AsyncIterator[str]:
+    async def stream(self, disconnected: Callable[[], Awaitable[bool]], hello: dict) -> AsyncIterator[str]:
+        """hello goes first, so a tab that reconnects learns whether this is still the Fumi it loaded from."""
         q: asyncio.Queue = asyncio.Queue()
         self._queues.add(q)
         try:
             yield "retry: 1500\n\n"
+            yield f"data: {json.dumps(hello)}\n\n"
             while not await disconnected():
                 try:
                     event = await asyncio.wait_for(q.get(), KEEPALIVE_SECS)

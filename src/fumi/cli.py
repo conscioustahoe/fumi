@@ -8,7 +8,7 @@ from pathlib import Path
 
 import uvicorn
 
-from fumi import spec
+from fumi import project
 from fumi.server import create_app
 
 HOST = "127.0.0.1"
@@ -39,15 +39,16 @@ class Server(uvicorn.Server):
 
 def main() -> None:
     parser = argparse.ArgumentParser(prog="fumi", description="A calm local workbench for any API with an OpenAPI file.")
-    parser.add_argument("spec", nargs="?", help="OpenAPI JSON file to open")
+    parser.add_argument("project", nargs="?", help="project folder to open, or an OpenAPI JSON file inside one")
     parser.add_argument("--no-browser", action="store_true", help="print the address instead of opening it")
     args = parser.parse_args()
 
     initial = None
-    if args.spec:
+    if args.project:
+        initial = Path(args.project).expanduser().resolve()
         try:
-            initial = spec.resolve(args.spec)
-        except spec.SpecError as e:
+            project.locate(initial)
+        except project.ProjectError as e:
             raise SystemExit(str(e))
     if not port_free():
         raise SystemExit(f"Port {PORT} is busy. Fumi is probably running already: stop it first.")
