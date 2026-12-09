@@ -45,6 +45,7 @@ class AuthIn(BaseModel):
     type: Literal["none", "browser", "api_key"] = "none"
     header: str = "X-API-Key"
     login_path: str = ""
+    signed_in_at: str = ""
 
 
 class EnvIn(BaseModel):

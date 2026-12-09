@@ -63,3 +63,11 @@ def test_missing_api_key_explains(client):
     put(client, "local", base_url="http://127.0.0.1:9", auth={"type": "api_key"})
     out = client.post("/api/send", headers=H, json={"env": "local", "op": "make_thing"}).json()
     assert out["auth_error"] and "No API key" in out["error"]
+
+
+def test_signed_in_at_keeps_just_the_site(client, repo):
+    auth = {"type": "browser", "signed_in_at": "https://app.example.com/login"}
+    assert put(client, "prod", base_url="https://api.example.com", auth=auth).status_code == 200
+    shared = json.loads((repo / "fumi" / "project.json").read_text())["environments"]
+    assert next(e for e in shared if e["name"] == "prod")["auth"] == {"type": "browser", "signed_in_at": "app.example.com"}
+    assert put(client, "prod", base_url="https://api.example.com", auth={"type": "browser", "signed_in_at": "a b"}).status_code == 400

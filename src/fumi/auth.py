@@ -2,6 +2,7 @@
 
 import asyncio
 from dataclasses import dataclass
+from urllib.parse import urlsplit
 
 from fumi import browser_cookies, store
 
@@ -16,10 +17,17 @@ class Credentials:
     applied: dict | None  # what the response view says was sent. Never the values.
 
 
+def session_url(env: dict, url: str) -> str:
+    """Where the browser keeps the session for url. A web app often signs in on its own site
+    (app.example.com) and calls an API on another (api.example.com): its cookies are read there."""
+    site = (env.get("auth") or {}).get("signed_in_at")
+    return urlsplit(url)._replace(netloc=site).geturl() if site else url
+
+
 def login_url(env: dict) -> str | None:
     """Where to sign in again when a browser session has expired, if the environment says."""
     path = (env.get("auth") or {}).get("login_path")
-    return env["base_url"] + path if path else None
+    return session_url(env, env["base_url"]).rstrip("/") + path if path else None
 
 
 async def for_request(key: str, env: dict, url: str, headers: list[tuple[str, str]]) -> Credentials:
@@ -29,11 +37,12 @@ async def for_request(key: str, env: dict, url: str, headers: list[tuple[str, st
 
     if auth["type"] == "browser" and "cookie" not in have:
         try:
-            found = await asyncio.to_thread(browser_cookies.cookies_for, url, auth.get("browser", "brave"))
+            found = await asyncio.to_thread(browser_cookies.cookies_for, session_url(env, url), auth.get("browser", "brave"))
         except browser_cookies.BrowserCookieError as e:
             raise AuthError(str(e))
         return Credentials([("Cookie", found.header)],
-                           {"kind": "cookies", "from": f"{found.browser} ({found.profile})", "names": found.names})
+                           {"kind": "cookies", "from": f"{found.browser} ({found.profile})", "names": found.names,
+                            "site": urlsplit(session_url(env, url)).hostname})
 
     header = auth.get("header") or "X-API-Key"
     if auth["type"] == "api_key" and header.lower() not in have:

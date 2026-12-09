@@ -6,6 +6,7 @@ and its keys live in ~/.fumi. Callers only ever see the two merged.
 """
 
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from fumi import project, store, variables
 
@@ -35,8 +36,21 @@ def _clean_auth(auth: dict) -> dict:
         return {"type": kind, "header": (auth.get("header") or "X-API-Key").strip()}
     if kind == "browser":
         login = (auth.get("login_path") or "").strip()
-        return {"type": kind, **({"login_path": "/" + login.lstrip("/")} if login else {})}
+        site = _site(auth.get("signed_in_at") or "")
+        return {"type": kind, **({"login_path": "/" + login.lstrip("/")} if login else {}),
+                **({"signed_in_at": site} if site else {})}
     return {"type": kind}
+
+
+def _site(text: str) -> str:
+    """The host the user signs in at, from a host or a pasted URL: app.example.com"""
+    text = text.strip()
+    if not text:
+        return ""
+    host = urlsplit(text if "//" in text else "//" + text).hostname or ""
+    if not host or not all(c.isalnum() or c in ".-" for c in host):
+        raise EnvError("signed in at is a site like app.example.com")
+    return host
 
 
 def _clean_values(values: dict) -> dict:

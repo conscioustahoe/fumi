@@ -51,13 +51,14 @@ function formHTML(env) {
       ${opt("none", "nothing", a.type)}${opt("browser", "my browser session", a.type)}${opt("api_key", "an API key", a.type)}</select></label>
     <label class="field ${show("browser")}" data-show="browser"><span>browser</span><select name="browser">
       ${["brave", "chrome", "arc", "edge"].map((b) => opt(b, browserLabel(b), a.browser || "brave")).join("")}</select></label>
+    <label class="field ${show("browser")}" data-show="browser"><span>signed in at</span><input class="line mono" name="signed_in_at" value="${esc(a.signed_in_at || "")}" placeholder="${esc(host(env.base_url).split("/")[0])}" spellcheck="false"></label>
     <label class="field ${show("browser")}" data-show="browser"><span>login path</span><input class="line mono" name="login_path" value="${esc(a.login_path || "")}" placeholder="/superuser/auth/oauth/login" spellcheck="false"></label>
     <label class="field ${show("api_key")}" data-show="api_key"><span>header</span><input class="line mono" name="header" value="${esc(a.header || "X-API-Key")}"></label>
     <label class="field ${show("api_key")}" data-show="api_key"><span>key</span><input class="line mono" type="password" name="api_key" autocomplete="off" placeholder="${env.secrets.includes("api_key") ? "saved · type to replace" : "paste the key"}"></label>
     <label class="field check"><input type="checkbox" name="protected" ${env.protected ? "checked" : ""}><span>protected: type the name before any write</span></label>
     <label class="field top"><span>values</span><textarea class="line mono" name="values" rows="3" placeholder="entity_id = ent_123" spellcheck="false">${esc(valuesText(env.values))}</textarea></label>
     <div class="actions left"><button class="btn primary">save</button></div>
-    <p class="quiet small ${show("browser")}" data-show="browser">Sign in through your web app in that browser. Fumi reads its cookies for this host when you send and never saves them. When a session expires Fumi links to the login path.</p>
+    <p class="quiet small ${show("browser")}" data-show="browser">Sign in through your web app in that browser. Fumi reads its cookies for the site you signed in at when you send, and never saves them. When a session expires Fumi links to the login path.</p>
     <p class="quiet small">Shared with the team in fumi/project.json: base URL, how it signs in, protected. Only on this Mac: keys, browser and values.</p>
   </form>`;
 }

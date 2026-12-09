@@ -21,11 +21,11 @@ function parseValues(text) {
     .map(([k, v]) => [k.trim(), v.trim()]));
 }
 
-const sharedAuth = (a) => ({ type: a.type, header: a.header || "X-API-Key", login_path: a.login_path || "" });
+const sharedAuth = (a) => ({ type: a.type, header: a.header || "X-API-Key", login_path: a.login_path || "", signed_in_at: a.signed_in_at || "" });
 
 async function saveEnv(f) {
   const env = curEnv();
-  const auth = { type: f.auth.value, header: f.header.value.trim() || "X-API-Key", login_path: f.login_path.value.trim() };
+  const auth = { type: f.auth.value, header: f.header.value.trim() || "X-API-Key", login_path: f.login_path.value.trim(), signed_in_at: f.signed_in_at.value.trim() };
   const body = { base_url: f.base_url.value.trim(), protected: f.protected.checked, auth, browser: f.browser.value, values: parseValues(f.values.value) };
   try {
     let ws = await api.putEnv(env.name, body);

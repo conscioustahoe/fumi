@@ -20,7 +20,7 @@ export function resultHTML(r, { capturable = false, clear = null } = {}) {
       <span class="status s${String(r.status)[0]}">${r.status}</span><span class="quiet">${esc(r.reason)}</span>
       <span class="quiet">${r.ms} ms · ${fmtSize(r.size)}${r.truncated ? " · truncated" : ""}</span>
       <span class="spacer"></span>${sentWith(r)}${clearBtn}
-    </div>${expiredHTML(r)}${capturedHTML(r)}</div>
+    </div>${refusedHTML(r)}${capturedHTML(r)}</div>
     <div class="tabs">${TABS.map(([k, l]) => `<button class="tab ${S.respTab === k ? "on" : ""}" data-act="rtab" data-tab="${k}">${l}</button>`).join("")}</div>
     <div class="tab-body">${capturable && S.respTab === "body" && r.json != null ? '<p class="quiet small">click a value to capture it</p>' : ""}${tabHTML(r, capturable)}</div>`;
 }
@@ -31,11 +31,11 @@ function errorHelp(r) {
   return "";
 }
 
-function expiredHTML(r) {
-  if (!r.session_expired) return "";
-  const url = r.session_expired.login_url;
-  const where = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">sign in again</a>` : "sign in again in your browser";
-  return `<div class="issue err">Your session has expired: ${where}, then send again.</div>`;
+function refusedHTML(r) {
+  if (!r.session_refused) return "";
+  const { message, login_url: url } = r.session_refused;
+  const where = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Sign in again</a>` : "Sign in again in your browser";
+  return `<div class="issue err">${esc(message)} ${where}, or set the base URL to the site you signed in on.</div>`;
 }
 
 function capturedHTML(r) {

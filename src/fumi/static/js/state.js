@@ -40,7 +40,7 @@ export const browserLabel = (b) => BROWSERS[b] || b;
 // [header name, what fills it] for the open environment or null when it signs nothing.
 export function authHint(env) {
   const a = env?.auth || { type: "none" };
-  if (a.type === "browser") return ["Cookie", `your ${browserLabel(a.browser)} session read at send time`];
+  if (a.type === "browser") return ["Cookie", `your ${browserLabel(a.browser)} session${a.signed_in_at ? ` from ${a.signed_in_at}` : ""}, read at send time`];
   if (a.type === "api_key") return [a.header || "X-API-Key", env.secrets.includes("api_key") ? "saved key ••••" : "no key saved yet"];
   return null;
 }

@@ -35,6 +35,8 @@ Open **environment** at the bottom.
 - **My browser session.** Sign in to your app in Brave or Chrome or Arc or Edge. Fumi uses that session when it sends. Nothing is copied or saved.
 - **An API key.** Paste it once. It stays on your Mac and is never shown again.
 
+If your web app signs in on its own site and calls an API on another, like app.example.com and api.example.com, set **signed in at** to the web app's site. Fumi reads the session there and sends it to the API.
+
 Set a **login path** for a browser session and Fumi links to it when your session expires.
 
 ## What's shared and what's yours

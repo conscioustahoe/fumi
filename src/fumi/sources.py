@@ -48,8 +48,8 @@ class ServiceSource:
         if "error" in got:
             raise spec.SpecError(f"Couldn't read {where}: {got['error']}")
         if got["status"] != 200:
-            expired = " Your sign-in has expired: sign in again in the browser." if got.get("session_expired") else ""
-            raise spec.SpecError(f"{where} answered {got['status']} {got['reason']}.{expired}")
+            refused = f" {got['session_refused']['message']}" if got.get("session_refused") else ""
+            raise spec.SpecError(f"{where} answered {got['status']} {got['reason']}.{refused}")
         if got["truncated"]:
             raise spec.SpecError(f"{where} is larger than Fumi reads ({spec.MAX_BYTES // (1024 * 1024)} MB)")
         if got["json"] is None:
