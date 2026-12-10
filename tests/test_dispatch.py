@@ -5,10 +5,10 @@ ENV = {"name": "prod", "base_url": "https://api.example.com", "auth": {"type": "
 REQ = Outgoing("GET", "/things", [], [], None)
 
 
-def fake(monkeypatch, status, names):
+def fake(monkeypatch, status, names, expired=False):
     async def creds(key, env, url, headers):
         return auth.Credentials([("Cookie", "x=1")], {"kind": "cookies", "from": "Chrome (Default)", "names": names,
-                                                     "site": "api.example.com"})
+                                                     "site": "api.example.com", "expired": expired})
 
     async def send(base_url, req, max_body):
         return {"status": status, "reason": "Unauthorized" if status == 401 else "OK"}
@@ -35,3 +35,11 @@ async def test_long_cookie_lists_are_cut(monkeypatch):
 async def test_no_refusal_on_success(monkeypatch):
     fake(monkeypatch, 200, ["id_token"])
     assert "session_refused" not in await dispatch.signed_send("k", ENV, REQ)
+
+
+
+
+async def test_expired_session_says_sign_in_again(monkeypatch):
+    fake(monkeypatch, 401, ["refresh_token"], expired=True)
+    got = await dispatch.signed_send("k", ENV, REQ)
+    assert "session at api.example.com has expired" in got["session_refused"]["message"]

@@ -4,7 +4,7 @@ import asyncio
 from dataclasses import dataclass
 from urllib.parse import urlsplit
 
-from fumi import browser_cookies, store
+from fumi import browser_cookies, session, store
 
 
 class AuthError(Exception):
@@ -40,9 +40,13 @@ async def for_request(key: str, env: dict, url: str, headers: list[tuple[str, st
             found = await asyncio.to_thread(browser_cookies.cookies_for, session_url(env, url), auth.get("browser", "brave"))
         except browser_cookies.BrowserCookieError as e:
             raise AuthError(str(e))
-        return Credentials([("Cookie", found.header)],
-                           {"kind": "cookies", "from": f"{found.browser} ({found.profile})", "names": found.names,
-                            "site": urlsplit(session_url(env, url)).hostname})
+        jar = session.current(key, env["name"], session.parse(found.header))
+        renewed = session.expired(jar) and session.can_renew(key) and await session.renew(key, env, jar)
+        if renewed:
+            jar = session.current(key, env["name"], jar)
+        return Credentials([("Cookie", session.header(jar))],
+                           {"kind": "cookies", "from": f"{found.browser} ({found.profile})", "names": sorted(jar),
+                            "site": urlsplit(session_url(env, url)).hostname, "expired": session.expired(jar), **({"renewed": True} if renewed else {})})
 
     header = auth.get("header") or "X-API-Key"
     if auth["type"] == "api_key" and header.lower() not in have:

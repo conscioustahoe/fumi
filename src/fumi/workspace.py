@@ -9,7 +9,7 @@ from pathlib import Path
 
 from watchfiles import awatch
 
-from fumi import flows, gitinfo, openapi, project, sources, spec, store
+from fumi import flows, gitinfo, openapi, project, session, sources, spec, store
 from fumi.envs import Environments
 
 Publish = Callable[[dict], Awaitable[None]]
@@ -103,6 +103,7 @@ class Workspace:
                 self.source = source
                 try:
                     self.ops = openapi.flatten(await self._read_spec(reason))
+                    session.learn(self.key, self.ops)
                     self.error = None
                     self.good = {"branch": self.branch, "sha": self.git.sha if self.git else None}
                 except spec.SpecError as e:

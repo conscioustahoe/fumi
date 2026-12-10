@@ -37,7 +37,7 @@ Open **environment** at the bottom.
 
 If your web app signs in on its own site and calls an API on another, like app.example.com and api.example.com, set **signed in at** to the web app's site. Fumi reads the session there and sends it to the API.
 
-Set a **login path** for a browser session and Fumi links to it when your session expires.
+When the short-lived token from your sign-in expires, Fumi renews it with the refresh token through the spec's `POST .../refresh` endpoint, so you don't sign in again until the refresh token runs out. Then Fumi links to the **login path**, if you set one.
 
 ## What's shared and what's yours
 

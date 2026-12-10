@@ -35,7 +35,7 @@ function refusedHTML(r) {
   if (!r.session_refused) return "";
   const { message, login_url: url } = r.session_refused;
   const where = url ? `<a href="${esc(url)}" target="_blank" rel="noopener">Sign in again</a>` : "Sign in again in your browser";
-  return `<div class="issue err">${esc(message)} ${where}, or set the base URL to the site you signed in on.</div>`;
+  return `<div class="issue err">${esc(message)} ${where}.</div>`;
 }
 
 function capturedHTML(r) {
@@ -49,7 +49,7 @@ function capturedHTML(r) {
 function sentWith(r) {
   const a = r.auth;
   const title = a ? `${a.kind === "cookies" ? "cookies" : "key"} from ${a.from}: ${a.names.join(", ")}` : "no credentials sent";
-  const label = a ? ` · ${a.kind === "cookies" ? a.from.split(" ")[0] + " session" : "api key"}` : "";
+  const label = a ? ` · ${a.kind === "cookies" ? a.from.split(" ")[0] + " session" + (a.renewed ? ", renewed" : "") : "api key"}` : "";
   return `<span class="quiet" title="${esc(title)}">${esc(r.env || "")}${esc(label)}</span>`;
 }
 
