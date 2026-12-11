@@ -25,18 +25,18 @@ def encrypt(value: str, host_key: str, version: int) -> bytes:
     return b"v10" + enc.update(raw) + enc.finalize()
 
 
-def make_db(root: Path, rows: list[dict], version: int = 24) -> Path:
-    db = root / "Default" / "Network" / "Cookies"
+def make_db(root: Path, rows: list[dict], version: int = 24, profile: str = "Default") -> Path:
+    db = root / profile / "Network" / "Cookies"
     db.parent.mkdir(parents=True)
     conn = sqlite3.connect(db)
     conn.execute("CREATE TABLE meta (key TEXT, value TEXT)")
     conn.execute("INSERT INTO meta VALUES ('version', ?)", (str(version),))
-    conn.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB, path TEXT, expires_utc INTEGER, is_secure INTEGER)")
+    conn.execute("CREATE TABLE cookies (host_key TEXT, name TEXT, value TEXT, encrypted_value BLOB, path TEXT, expires_utc INTEGER, is_secure INTEGER, last_access_utc INTEGER)")
     future = int((time.time() + 3600 + EPOCH) * 1_000_000)
     for r in rows:
-        conn.execute("INSERT INTO cookies VALUES (?,?,?,?,?,?,?)", (
+        conn.execute("INSERT INTO cookies VALUES (?,?,?,?,?,?,?,?)", (
             r["host"], r["name"], "", encrypt(r["value"], r["host"], version), r.get("path", "/"),
-            r.get("expires", future), r.get("secure", 0)))
+            r.get("expires", future), r.get("secure", 0), r.get("used", 0)))
     conn.commit()
     conn.close()
     return db
@@ -90,3 +90,17 @@ def test_most_specific_path_wins(tmp_path):
 def test_missing_browser(tmp_path):
     with pytest.raises(bc.BrowserCookieError, match="Couldn't find Brave"):
         bc.cookies_for("http://localhost/", password_fn=fake_password, root=tmp_path)
+
+
+def test_profile_signed_in_beats_one_with_only_analytics(tmp_path):
+    make_db(tmp_path, [{"host": ".example.com", "name": "_ga", "value": "g", "used": 9}])
+    make_db(tmp_path, [{"host": "app.example.com", "name": "id_token", "value": "t", "used": 1}], profile="Profile 1")
+    found = bc.cookies_for("https://app.example.com/", password_fn=fake_password, root=tmp_path)
+    assert found.profile == "Profile 1" and found.names == ["id_token"]
+    assert found.checked == {"Default": ["_ga"], "Profile 1": ["id_token"]}
+
+
+def test_profile_used_last_wins(tmp_path):
+    make_db(tmp_path, [{"host": "app.example.com", "name": "id_token", "value": "old", "used": 1}])
+    make_db(tmp_path, [{"host": "app.example.com", "name": "id_token", "value": "new", "used": 5}], profile="Profile 1")
+    assert bc.cookies_for("https://app.example.com/", password_fn=fake_password, root=tmp_path).header == "id_token=new"

@@ -53,12 +53,19 @@ function sentWith(r) {
   return `<span class="quiet" title="${esc(title)}">${esc(r.env || "")}${esc(label)}</span>`;
 }
 
+function cookiesHTML(r) {
+  const a = r.auth?.kind === "cookies" ? r.auth : null;
+  const from = a ? `from ${a.from} for ${a.site}${a.renewed ? ", session renewed" : ""}${a.expired ? ", session expired" : ""}` : "";
+  const sent = a ? `<table class="kv">${a.names.map((n) => `<tr><td>${esc(n)}</td><td class="plain">${esc(from)}</td></tr>`).join("")}</table>`
+    : `<div class="empty">none</div>`;
+  const got = r.cookies.length ? `<table class="kv">${r.cookies.map((c) => `<tr><td>${esc(c.name)}</td><td class="plain">${esc(c.domain)}${esc(c.path)} · ${esc(c.expires)}</td></tr>`).join("")}</table>`
+    : `<div class="empty">none</div>`;
+  return `<p class="quiet small">sent</p>${sent}<p class="quiet small">set by the response</p>${got}`;
+}
+
 function tabHTML(r, capturable) {
   if (S.respTab === "headers") return `<table class="kv">${r.headers.map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("")}</table>`;
-  if (S.respTab === "cookies") {
-    if (!r.cookies.length) return `<div class="empty">none</div>`;
-    return `<table class="kv">${r.cookies.map((c) => `<tr><td>${esc(c.name)}</td><td class="plain">${esc(c.domain)}${esc(c.path)} · ${esc(c.expires)}</td></tr>`).join("")}</table>`;
-  }
+  if (S.respTab === "cookies") return cookiesHTML(r);
   if (r.json !== null && r.json !== undefined) return `<div class="json ${capturable ? "capturable" : ""}">${jsonTree(r.json, null, true, [], capturable)}</div>`;
   return r.text ? `<pre class="raw">${esc(r.text)}</pre>` : `<div class="empty">empty body</div>`;
 }

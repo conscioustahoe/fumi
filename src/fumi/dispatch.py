@@ -7,6 +7,7 @@ from the response. signed_send() is the signing-and-sending part on its own, als
 from dataclasses import replace
 
 from fumi import auth, envs, outgoing, sender, variables
+from fumi.log import log
 from fumi.outgoing import Draft, Outgoing
 
 MAX_NAMES = 6  # cookie names a refused-session message lists
@@ -17,9 +18,12 @@ async def signed_send(key: str, env: dict, req: Outgoing, max_body: int = sender
     try:
         creds = await auth.for_request(key, env, url, req.headers)
     except auth.AuthError as e:
+        log.info("%s %s %s: not sent: %s", env["name"], req.method, url, e)
         return {"error": str(e), "auth_error": True}
     result = await sender.send(env["base_url"], replace(req, headers=[*req.headers, *creds.headers]), max_body)
     result["auth"] = creds.applied
+    sent = f"{creds.applied['kind']} {', '.join(creds.applied['names'])}" if creds.applied else "no credentials"
+    log.info("%s %s %s with %s -> %s", env["name"], req.method, url, sent, result.get("status") or result.get("error"))
     if result.get("status") == 401 and creds.applied and creds.applied["kind"] == "cookies":
         result["session_refused"] = {"message": refused_message(creds.applied), "login_url": auth.login_url(env)}
     return result

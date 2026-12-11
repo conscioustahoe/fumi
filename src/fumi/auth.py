@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 from fumi import browser_cookies, session, store
+from fumi.log import log, profiles
 
 
 class AuthError(Exception):
@@ -36,17 +37,25 @@ async def for_request(key: str, env: dict, url: str, headers: list[tuple[str, st
     have = {k.lower() for k, _ in headers}
 
     if auth["type"] == "browser" and "cookie" not in have:
+        site = urlsplit(session_url(env, url)).hostname
         try:
             found = await asyncio.to_thread(browser_cookies.cookies_for, session_url(env, url), auth.get("browser", "brave"))
         except browser_cookies.BrowserCookieError as e:
+            log.info("cookies for %s: %s [%s]", site, e, profiles(e.checked))
             raise AuthError(str(e))
+        log.info("cookies for %s from %s %s [%s]", site, found.browser, found.profile, profiles(found.checked))
         jar = session.current(key, env["name"], session.parse(found.header))
-        renewed = session.expired(jar) and session.can_renew(key) and await session.renew(key, env, jar)
-        if renewed:
-            jar = session.current(key, env["name"], jar)
+        renewed = False
+        if session.expired(jar):
+            if session.can_renew(key):
+                renewed = await session.renew(key, env, jar)
+                if renewed:
+                    jar = session.current(key, env["name"], jar)
+            else:
+                log.info("session expired and the spec has no POST .../refresh endpoint to renew it")
         return Credentials([("Cookie", session.header(jar))],
                            {"kind": "cookies", "from": f"{found.browser} ({found.profile})", "names": sorted(jar),
-                            "site": urlsplit(session_url(env, url)).hostname, "expired": session.expired(jar), **({"renewed": True} if renewed else {})})
+                            "site": site, "expired": session.expired(jar), **({"renewed": True} if renewed else {})})
 
     header = auth.get("header") or "X-API-Key"
     if auth["type"] == "api_key" and header.lower() not in have:

@@ -12,6 +12,7 @@ import time
 from http.cookies import SimpleCookie
 
 from fumi import sender
+from fumi.log import log
 from fumi.outgoing import Outgoing
 
 LEEWAY = 30  # seconds: a token this close to expiring counts as expired
@@ -78,6 +79,7 @@ async def renew(key: str, env: dict, jar: dict[str, str]) -> bool:
     got = await sender.send(env["base_url"], Outgoing("POST", _endpoints[key], [], [("Cookie", header(jar))], None),
                             64 * 1024)
     if not 200 <= got.get("status", 0) < 300:
+        log.info("session expired; renewing through POST %s answered %s", _endpoints[key], got.get("status") or got.get("error"))
         _renewed.pop((key, env["name"]), None)
         return False
     fresh = SimpleCookie()
@@ -89,4 +91,5 @@ async def renew(key: str, env: dict, jar: dict[str, str]) -> bool:
                 continue
     values = {name: m.value for name, m in fresh.items() if m.value}
     _renewed[(key, env["name"])] = {**_renewed.get((key, env["name"]), {}), **values}
+    log.info("session expired; renewed through POST %s, got %s", _endpoints[key], ", ".join(values) or "no cookies")
     return bool(values)

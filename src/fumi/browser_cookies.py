@@ -9,7 +9,7 @@ import hashlib
 import sqlite3
 import subprocess
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -30,7 +30,9 @@ KEY_CACHE_SECS = 3600
 
 
 class BrowserCookieError(Exception):
-    pass
+    def __init__(self, message: str, checked: dict[str, list[str]] | None = None):
+        super().__init__(message)
+        self.checked = checked or {}
 
 
 @dataclass
@@ -39,14 +41,19 @@ class Found:
     names: list[str]
     browser: str
     profile: str
+    checked: dict[str, list[str]] = field(default_factory=dict)  # every profile read -> its cookie names
 
 
 _keys: dict[str, tuple[bytes, float]] = {}
 
 
 def keychain_password(service: str, account: str) -> bytes:
-    out = subprocess.run(["security", "find-generic-password", "-w", "-s", service, "-a", account],
-                         capture_output=True, text=True, timeout=120)
+    try:
+        out = subprocess.run(["security", "find-generic-password", "-w", "-s", service, "-a", account],
+                             capture_output=True, text=True, timeout=120)
+    except subprocess.TimeoutExpired:
+        raise BrowserCookieError(f"macOS asked to let fumi use the \"{service}\" key and nobody answered. "
+                                 "Send again and click Always Allow.")
     if out.returncode != 0:
         raise BrowserCookieError(
             f"macOS didn't give fumi the \"{service}\" key. Allow it when macOS asks, then send again.")
@@ -112,7 +119,7 @@ def _read(db: Path, host: str) -> tuple[list[tuple], int]:
         candidates = {host, "." + host, *("." + ".".join(parts[i:]) for i in range(1, len(parts) - 1))}
         marks = ",".join("?" * len(candidates))
         rows = conn.execute(
-            f"SELECT host_key, name, value, encrypted_value, path, expires_utc, is_secure FROM cookies WHERE host_key IN ({marks})",
+            f"SELECT host_key, name, value, encrypted_value, path, expires_utc, is_secure, last_access_utc FROM cookies WHERE host_key IN ({marks})",
             tuple(candidates),
         ).fetchall()
         return rows, version
@@ -134,13 +141,17 @@ def cookies_for(url: str, browser: str = "brave", password_fn=keychain_password,
         raise BrowserCookieError(f"Couldn't find {label}'s cookies on this Mac.")
 
     now = time.time()
+    checked: dict[str, list[str]] = {}
+    best = None  # (score, profile, picked)
     for db in dbs:
+        profile = db.parent.name if db.parent.name != "Network" else db.parent.parent.name
         try:
             rows, version = _read(db, host)
         except sqlite3.DatabaseError as e:
             raise BrowserCookieError(f"Couldn't read {label}'s cookies: {e}")
         picked: dict[str, tuple[int, str]] = {}  # name -> (specificity, value): the most specific path wins
-        for host_key, name, value, encrypted, cpath, expires_utc, is_secure in rows:
+        own, last_used = False, 0
+        for host_key, name, value, encrypted, cpath, expires_utc, is_secure, last_access in rows:
             if not domain_matches(host, host_key) or not path_matches(path, cpath):
                 continue
             if is_secure and not secure_ok:
@@ -156,11 +167,16 @@ def cookies_for(url: str, browser: str = "brave", password_fn=keychain_password,
                     raise BrowserCookieError(f"Couldn't decrypt {label}'s cookies (did {label} change its key?).")
             if name not in picked or len(cpath or "") > picked[name][0]:
                 picked[name] = (len(cpath or ""), value)
-        if picked:
-            return Found(
-                header="; ".join(f"{n}={v}" for n, (_, v) in picked.items()),
-                names=sorted(picked),
-                browser=label,
-                profile=db.parent.name if db.parent.name != "Network" else db.parent.parent.name,
-            )
-    raise BrowserCookieError(f"You're not signed in to {host} in {label}. Sign in through the web app, then send again.")
+            own = own or not host_key.startswith(".")
+            last_used = max(last_used, last_access or 0)
+        checked[profile] = sorted(picked)
+        # A sign-in sets cookies for the site itself; cookies for the parent domain (analytics) don't count as
+        # much. Between equals, the profile used last is the one signed in.
+        if picked and (best is None or (own, last_used) > best[0]):
+            best = ((own, last_used), profile, picked)
+    if best:
+        _, profile, picked = best
+        return Found(header="; ".join(f"{n}={v}" for n, (_, v) in picked.items()), names=sorted(picked),
+                     browser=label, profile=profile, checked=checked)
+    raise BrowserCookieError(f"You're not signed in to {host} in {label}. Sign in through the web app, then send again.",
+                             checked)

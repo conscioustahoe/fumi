@@ -8,7 +8,7 @@ from pathlib import Path
 
 import uvicorn
 
-from fumi import project
+from fumi import log, project
 from fumi.server import create_app
 
 HOST = "127.0.0.1"
@@ -54,7 +54,8 @@ def main() -> None:
         raise SystemExit(f"Port {PORT} is busy. Fumi is probably running already: stop it first.")
 
     url = f"http://{HOST}:{PORT}"
-    print(f"fumi running at {url}")
+    log.setup()
+    print(f"fumi running at {url}  (log: {log.store.home() / 'fumi.log'})")
     if not args.no_browser:
         threading.Timer(0.8, webbrowser.open, args=(url,)).start()
     Server(create_app(initial)).run()
