@@ -88,6 +88,7 @@ export function onEvent(e) {
     S.boot = e.boot;
     return;
   }
+  if (e.type === "waiting") { S.waiting = e.message; return S.sending ? renderMain() : null; }
   if (e.type === "open") return enter(e.workspace);
   if (e.type === "close") return S.view === "work" ? toStart() : null;
   if (S.view !== "work" || e.workspace?.folder !== S.ws?.folder) return;

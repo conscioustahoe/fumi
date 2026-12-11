@@ -34,6 +34,7 @@ export async function send(confirm) {
     S.response = { opId: o.id, error: e.message };
   }
   S.sending = false;
+  S.waiting = null;
   renderMain();
   branch.saveSoon();
 }

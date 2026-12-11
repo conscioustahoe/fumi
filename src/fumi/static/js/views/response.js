@@ -6,7 +6,7 @@ import { esc, fmtSize } from "../util.js";
 const TABS = [["body", "body"], ["headers", "headers"], ["cookies", "cookies"]];
 
 export function responseHTML(o) {
-  if (S.sending) return `<div class="empty">sending…</div>`;
+  if (S.sending) return `<div class="empty">${esc(S.waiting || "sending…")}</div>`;
   const r = S.response && S.response.opId === o.id ? S.response : null;
   return r ? resultHTML(r, { capturable: true, clear: "clear-response" }) : `<div class="empty">⌘↵ to send</div>`;
 }

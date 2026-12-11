@@ -69,7 +69,53 @@ async def test_live_session_is_left_alone(monkeypatch):
 
 
 async def test_refused_renewal_reports_expired(monkeypatch):
+    monkeypatch.setattr(auth, "WAIT_SECS", 0)
     browser(monkeypatch, "refresh_token=dead")
     service(monkeypatch, status=401)
     creds = await auth.for_request("k", ENV, "https://api.example.com/things", [])
     assert creds.applied["expired"] and "renewed" not in creds.applied
+
+
+async def test_waits_for_the_browser_to_save_a_sign_in(monkeypatch):
+    reads = iter([None, None, "id_token=" + jwt(time.time() + 3600)])
+
+    def cookies_for(url, b):
+        header = next(reads)
+        if not header:
+            raise browser_cookies.BrowserCookieError("You're not signed in", missing=True)
+        return browser_cookies.Found(header, ["id_token"], "Chrome", "Default")
+
+    told = []
+
+    async def notify(event):
+        told.append(event["message"])
+
+    monkeypatch.setattr(browser_cookies, "cookies_for", cookies_for)
+    monkeypatch.setattr(auth, "POLL_SECS", 0)
+    monkeypatch.setattr(auth, "notify", notify)
+    creds = await auth.for_request("k", ENV, "https://api.example.com/things", [])
+    assert creds.headers[0][1].startswith("id_token=")
+    assert told == ["Waiting for Chrome to save your sign-in to app.example.com…"]
+
+
+async def test_gives_up_after_waiting(monkeypatch):
+    def cookies_for(url, b):
+        raise browser_cookies.BrowserCookieError("You're not signed in", missing=True)
+
+    monkeypatch.setattr(browser_cookies, "cookies_for", cookies_for)
+    monkeypatch.setattr(auth, "POLL_SECS", 0)
+    monkeypatch.setattr(auth, "WAIT_SECS", 0)
+    try:
+        await auth.for_request("k", ENV, "https://api.example.com/things", [])
+        raise AssertionError("expected AuthError")
+    except auth.AuthError as e:
+        assert "not signed in" in str(e)
+
+
+async def test_dead_refresh_token_is_tried_once(monkeypatch):
+    browser(monkeypatch, "refresh_token=dead")
+    sent = service(monkeypatch, status=401)
+    monkeypatch.setattr(auth, "POLL_SECS", 0)
+    monkeypatch.setattr(auth, "WAIT_SECS", 0.05)
+    creds = await auth.for_request("k", ENV, "https://api.example.com/things", [])
+    assert len(sent) == 1 and creds.applied["expired"]

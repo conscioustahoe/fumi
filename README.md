@@ -9,7 +9,7 @@ API clients make you build a collection by hand, and it drifts from the code. Yo
 ## How it works
 
 - **Endpoints:** Fumi reads the OpenAPI file from your repo, or from the running service. When you switch git branches it reads that branch's file and shows what changed.
-- **Signing in:** you sign in through your web app in your own browser, as usual. When you send, Fumi reads that site's cookies from the browser's cookie file on your Mac. The file is encrypted with a key in your macOS Keychain, and macOS asks you once to let Fumi use it. Cookies are read for that one request and never saved.
+- **Signing in:** you sign in through your web app in your own browser, as usual. When you send, Fumi reads that site's cookies from the browser's cookie file on your Mac. The file is encrypted with a key in your macOS Keychain, and macOS asks you once to let Fumi use it. Cookies are read for that one request and never saved. Browsers save a new sign-in to that file about 30 seconds late, so right after you sign in Fumi waits for it.
 - **Another site:** if your web app is on app.example.com and the API on api.example.com, set **signed in at** to app.example.com. Fumi reads the cookies there and sends them to the API.
 - **Staying signed in:** when the short-lived token expires, Fumi renews it with the refresh token through your spec's `POST .../refresh` endpoint. You sign in again only when the refresh token runs out.
 - **The log:** every send is logged to `~/.fumi/fumi.log` with cookie names, never values.

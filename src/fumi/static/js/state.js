@@ -17,6 +17,7 @@ export const S = {
   drafts: {}, // opId -> { params: {name: value}, headers: [[k, v]], body: string, captures: [[name, path]] }
   response: null, // { opId, ...result } for the open endpoint
   sending: false,
+  waiting: null, // what Fumi is waiting on before it can send, while it sends
   runs: {}, // flowId -> the last run's result
   running: false,
   runStep: 0, // which step's response the flow view shows

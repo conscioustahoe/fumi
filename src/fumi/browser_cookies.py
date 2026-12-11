@@ -30,9 +30,10 @@ KEY_CACHE_SECS = 3600
 
 
 class BrowserCookieError(Exception):
-    def __init__(self, message: str, checked: dict[str, list[str]] | None = None):
+    def __init__(self, message: str, checked: dict[str, list[str]] | None = None, missing: bool = False):
         super().__init__(message)
         self.checked = checked or {}
+        self.missing = missing  # read fine, but no cookies for the site: maybe not saved yet
 
 
 @dataclass
@@ -179,4 +180,4 @@ def cookies_for(url: str, browser: str = "brave", password_fn=keychain_password,
         return Found(header="; ".join(f"{n}={v}" for n, (_, v) in picked.items()), names=sorted(picked),
                      browser=label, profile=profile, checked=checked)
     raise BrowserCookieError(f"You're not signed in to {host} in {label}. Sign in through the web app, then send again.",
-                             checked)
+                             checked, missing=True)

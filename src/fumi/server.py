@@ -12,7 +12,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from fumi import dispatch, flows, picker, project, runner, security, store, variables
+from fumi import auth, dispatch, flows, picker, project, runner, security, store, variables
 from fumi.envs import EnvError
 from fumi.events import Broadcaster
 from fumi.outgoing import Draft
@@ -136,6 +136,7 @@ def create_app(initial: Path | None = None) -> FastAPI:
 
     app = FastAPI(title="fumi", docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.events = state.events
+    auth.notify = state.events.publish
     api = [Depends(security.check)]
 
     def refuse(status_of):
